@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      s- name: Debug OIDC claims
+      - name: Debug OIDC claims
         uses: actions/github-script@v7
         with:
           script: |
