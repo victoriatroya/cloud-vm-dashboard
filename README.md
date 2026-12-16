@@ -33,7 +33,7 @@ SPA para gestionar máquinas virtuales en tiempo real, con una API REST de sopor
 | Gráficos            | Recharts                                                    |
 | Tiempo real         | socket.io-client                                            |
 | Backend             | NestJS 11, TypeScript                                       |
-| Persistencia        | Prisma 6 + SQLite                                           |
+| Persistencia        | Prisma 6 + PostgreSQL 17                                          |
 | Auth                | JWT (`@nestjs/jwt` + Passport) en cookie HttpOnly, bcryptjs |
 | Tiempo real         | Socket.io (`@nestjs/websockets`)                            |
 | Seguridad           | helmet, `@nestjs/throttler`, class-validator                |
@@ -45,6 +45,7 @@ SPA para gestionar máquinas virtuales en tiempo real, con una API REST de sopor
 - Node.js 20 o superior (probado con Node 24)
 - npm 10 o superior
 - **Google Chrome** recomendado: la cookie usa el atributo `Secure`, y Chrome lo acepta en `http://localhost`. Safari puede rechazarla en local.
+- PostgreSQL 17
 
 ### 1. Clonar
 
@@ -67,10 +68,19 @@ Genera un secreto para firmar los JWT y reemplaza el valor de `JWT_SECRET` en `.
 openssl rand -base64 32
 ```
 
-Crea la base de datos y carga los datos de prueba (`migrate dev` ejecuta el seed automáticamente):
+Instala PostgreSQL y crea la base de datos local:
+
+```bash
+brew install postgresql@17
+brew services start postgresql@17
+createdb cloud_vm_dev
+```
+
+Pon tu usuario de la Mac en `DATABASE_URL` dentro de `.env` (puedes verlo con `whoami`). Luego crea las tablas y carga los datos de prueba:
 
 ```bash
 npx prisma migrate dev
+npx prisma db seed
 ```
 
 Levanta la API en `http://localhost:3000`:
@@ -102,12 +112,12 @@ Creadas por el seed. En la pantalla de login también hay botones que rellenan e
 
 ### Variables de entorno (backend)
 
-| Variable       | Descripción                 | Ejemplo                             |
-| -------------- | --------------------------- | ----------------------------------- |
-| `DATABASE_URL` | Archivo SQLite              | `file:./dev.db`                     |
-| `JWT_SECRET`   | Secreto para firmar los JWT | salida de `openssl rand -base64 32` |
-| `FRONTEND_URL` | Origen permitido por CORS   | `http://localhost:5173`             |
-| `PORT`         | Puerto de la API            | `3000`                              |
+| Variable       | Descripción                 | Ejemplo                                              |
+| -------------- | --------------------------- | -----------------------------------                  |
+| `DATABASE_URL` | URL de conexión a PostgreSQL | `postgresql://USUARIO@localhost:5432/cloud_vm_dev`  |
+| `JWT_SECRET`   | Secreto para firmar los JWT | salida de `openssl rand -base64 32`                  |
+| `FRONTEND_URL` | Origen permitido por CORS   | `http://localhost:5173`                              |
+| `PORT`         | Puerto de la API            | `3000`                                               |
 
 ### Scripts útiles
 
@@ -162,7 +172,7 @@ Zod valida en tiempo real con las mismas reglas del DTO, más la verificación d
 ### Backend
 
 - **NestJS** por su estructura modular y sus primitivas para guards, pipes y gateways de WebSocket.
-- **Prisma + SQLite:** cero instalación para quien revisa; el seed es idempotente (`upsert`).
+- **Prisma + PostgreSQL:** empezó con SQLite para que quien revisara no tuviera que instalar nada; al desplegar en AWS se migró a PostgreSQL (RDS en producción, local con Homebrew). El schema no cambió: solo el `provider` y una migración nueva, porque PostgreSQL crea enums nativos. El seed es idempotente (`upsert`).
 - **Prisma 6** en lugar de la versión más reciente disponible al momento, que era una _release candidate_.
 - **bcryptjs** en lugar de `bcrypt`: mismo algoritmo, sin compilación nativa, lo que evita problemas de instalación en otros sistemas.
 - Los errores de Prisma se traducen a respuestas HTTP claras (`P2002` → 409, `P2025` → 404).
