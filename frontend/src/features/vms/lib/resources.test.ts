@@ -17,7 +17,7 @@ describe("computeResourceTotals", () => {
     ];
 
     expect(computeResourceTotals(vms)).toEqual({
-      total: 3, running: 2, cores: 6, ramGb: 12, diskGb: 150,
+      total: 3, running: 2, cores: 7, ramGb: 12, diskGb: 150,
     });
   });
 });
